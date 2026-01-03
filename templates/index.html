@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Indian Supreme Court Judgment Summarizer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="{{ url_for('static', filename='app-footer.js') }}"></script>
+
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1f2937;
+        }
+
+        label {
+            font-weight: bold;
+            margin-top: 15px;
+            display: block;
+        }
+
+        input, textarea, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #1e40af;
+        }
+
+        .summary-box {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f9fafb;
+            border-left: 5px solid #2563eb;
+            display: none;
+        }
+
+        .summary-box h3 {
+            margin-top: 0;
+        }
+
+        .summary-box p {
+            line-height: 1.6;
+        }
+
+        .pdf-btn {
+            background-color: #16a34a;
+            margin-top: 15px;
+        }
+
+        .pdf-btn:hover {
+            background-color: #15803d;
+        }
+
+        .disclaimer {
+            font-size: 13px;
+            color: #6b7280;
+            margin-top: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Indian Supreme Court Judgment Summarizer</h1>
+
+    <label>Case ID (optional)</label>
+    <input type="text" id="case_id" placeholder="Enter case ID if available">
+
+    <p style="text-align:center; margin:15px 0;"><strong>OR</strong></p>
+
+    <label>Paste Full Judgment Text</label>
+    <textarea id="judgment_text" rows="10" placeholder="Paste the complete judgment text here..."></textarea>
+
+    <label>Summary Length</label>
+    <select id="summary_length">
+        <option value="3">3 sentences</option>
+        <option value="5" selected>5 sentences</option>
+        <option value="10">10 sentences</option>
+    </select>
+
+    <button onclick="generateSummary()">Generate Summary</button>
+
+    <div class="summary-box" id="summaryBox">
+        <h3>Generated Summary</h3>
+        <div id="summaryContent"></div>
+
+        <button class="pdf-btn" onclick="downloadPDF()">Download Summary as PDF</button>
+    </div>
+
+    <p class="disclaimer">
+        This tool is for academic and research purposes only and does not constitute legal advice.
+    </p>
+</div>
+
+<script>
+let currentSummary = [];
+
+async function generateSummary() {
+    const caseId = document.getElementById("case_id").value;
+    const judgmentText = document.getElementById("judgment_text").value;
+    const summaryLength = document.getElementById("summary_length").value;
+
+    if (!caseId && !judgmentText.trim()) {
+        alert("Please enter a Case ID or paste a judgment text.");
+        return;
+    }
+
+    const response = await fetch("/api/summarize", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            case_id: caseId,
+            judgment_text: judgmentText,
+            n_sentences: summaryLength
+        })
+    });
+
+    const data = await response.json();
+
+    if (!data.success) {
+        alert("Error generating summary.");
+        return;
+    }
+
+    currentSummary = data.summary;
+
+    const summaryDiv = document.getElementById("summaryContent");
+    summaryDiv.innerHTML = "";
+
+    data.summary.forEach((sentence, index) => {
+        const p = document.createElement("p");
+        p.innerHTML = `<strong>${index + 1}.</strong> ${sentence}`;
+        summaryDiv.appendChild(p);
+    });
+
+    document.getElementById("summaryBox").style.display = "block";
+}
+
+async function downloadPDF() {
+    const caseId = document.getElementById("case_id").value;
+    const summaryLength = document.getElementById("summary_length").value;
+
+    const response = await fetch("/api/download_pdf", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            case_id: caseId,
+            n_sentences: summaryLength,
+            summary: currentSummary
+        })
+    });
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "judgment_summary.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+</script>
+
+</body>
+</html>
