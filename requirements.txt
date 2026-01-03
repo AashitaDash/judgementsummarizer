@@ -1,4 +1,6 @@
+flask
 pandas
-numpy
-scikit-learn
 nltk
+scikit-learn
+fpdf
+gunicorn
